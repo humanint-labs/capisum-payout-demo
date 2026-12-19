@@ -1,38 +1,82 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Payout test</title>
-  <script src="/app.js" defer></script>
-</head>
-<body>
-  <button id="open" type="button">Payout</button>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capisum payout test</title>
 
-  <form id="form" hidden>
-    <p><label>Currency <select name="currency"><option>NGN</option><option>USDT</option></select></label></p>
-    <p><label>Amount <input name="amount" inputmode="decimal" required></label></p>
-    <fieldset id="bank">
-      <legend>Bank account</legend>
-      <p><label>Bank <select name="bank_id" required><option value="">Select a bank</option></select></label></p>
-      <p><label>Account number <input name="account_number" inputmode="numeric" pattern="[0-9]{6,20}" required></label></p>
-      <button id="verify" type="button">Verify account</button>
-      <p id="account-name" role="status"></p>
-    </fieldset>
-    <fieldset id="wallet" hidden disabled>
-      <legend>USDT wallet</legend>
-      <p><label>Address <input name="address" required></label></p>
-      <p><label>Network <input name="network" placeholder="trc20" required></label></p>
-    </fieldset>
-    <p><button id="submit" type="submit">Submit payout</button></p>
-  </form>
+<form id="payout">
+  <p><label>Staging API key <input name="apiKey" type="password" required></label></p>
+  <p><label>Provider (optional) <input name="provider"></label></p>
+  <p><label>Currency <select name="currency"><option>NGN</option><option>USDT</option></select></label></p>
+  <p><label>Amount <input name="amount" inputmode="decimal" required></label></p>
+  <fieldset id="bank">
+    <legend>NGN recipient</legend>
+    <p><label>Bank ID <input name="bank_id" placeholder="ng.opay" required></label></p>
+    <p><label>Account number <input name="account_number" required></label></p>
+    <p><label>Account name <input name="account_name" required></label></p>
+  </fieldset>
+  <fieldset id="wallet" hidden disabled>
+    <legend>USDT recipient</legend>
+    <p><label>Address <input name="address" required></label></p>
+    <p><label>Network <input name="network" placeholder="trc20" required></label></p>
+  </fieldset>
+  <p><button>Payout</button></p>
+</form>
+<pre id="result" aria-live="polite"></pre>
 
-  <p id="message" role="alert"></p>
-  <section id="result" hidden>
-    <p id="reference"></p>
-    <button id="status" type="button">Check status</button>
-    <button id="new" type="button">New payout</button>
-    <pre id="output" aria-live="polite"></pre>
-  </section>
-</body>
+<script>
+  const form = document.getElementById('payout');
+  const result = document.getElementById('result');
+  const bank = document.getElementById('bank');
+  const wallet = document.getElementById('wallet');
+
+  form.elements.currency.onchange = () => {
+    const isBank = form.elements.currency.value === 'NGN';
+    bank.hidden = bank.disabled = !isBank;
+    wallet.hidden = wallet.disabled = isBank;
+  };
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    if (button.disabled) return;
+    const values = Object.fromEntries(new FormData(form));
+    const decimals = values.currency === 'NGN' ? 2 : 8;
+    if (!new RegExp(`^\\d+(?:\\.\\d{1,${decimals}})?$`).test(values.amount)) {
+      result.textContent = `Enter a positive amount with at most ${decimals} decimal places.`;
+      return;
+    }
+    const [whole, fraction = ''] = values.amount.split('.');
+    const amount = BigInt(whole + fraction.padEnd(decimals, '0')).toString();
+    if (amount === '0') {
+      result.textContent = 'Amount must be greater than zero.';
+      return;
+    }
+    const reference = `demo_${crypto.randomUUID().replaceAll('-', '')}`;
+    const destination = values.currency === 'NGN'
+      ? { type: 'bank_account', bank_id: values.bank_id, account_number: values.account_number, account_name: values.account_name }
+      : { type: 'crypto_wallet', address: values.address, network: values.network };
+
+    button.disabled = true;
+    result.textContent = `Reference: ${reference}\nSending…`;
+    try {
+      const response = await fetch('https://capisum-api-staging.up.railway.app/v1/transactions/payout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${values.apiKey.trim()}`,
+          'Idempotency-Key': crypto.randomUUID(),
+        },
+        body: JSON.stringify({
+          amount, currency: values.currency, destination, reference,
+          ...(values.provider.trim() ? { provider: values.provider.trim() } : {}),
+        }),
+      });
+      result.textContent = `Reference: ${reference}\nHTTP ${response.status}\n${await response.text()}`;
+      if (!response.ok) button.disabled = false;
+    } catch (error) {
+      result.textContent = `Reference: ${reference}\n${error.message}\nCheck this reference before sending again. Browser requests require staging API CORS support.`;
+    }
+  };
+</script>
 </html>
