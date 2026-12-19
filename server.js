@@ -23,7 +23,7 @@ export function createServer(config, timeout = 20000) {
     try {
       const host = `http://${req.headers.host}`;
       const url = new URL(req.url, host);
-      if (req.method === 'GET' && ['/', '/app.js', '/style.css'].includes(url.pathname)) {
+      if (req.method === 'GET' && ['/', '/app.js'].includes(url.pathname)) {
         const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
         res.writeHead(200, {'Content-Type': file.endsWith('html') ? 'text/html' : file.endsWith('js') ? 'text/javascript' : 'text/css', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"});
         return res.end(await readFile(new URL(file, import.meta.url)));

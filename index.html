@@ -1,1 +1,38 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Capisum · Withdraw</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><main><header>CAPISUM <span>Payout demo</span></header><h1>Move money.<br>Keep it simple.</h1><p>Send NGN to a bank account or USDT to a wallet using your connected Capisum provider.</p><button id="open">Withdraw</button><form id="form" hidden><h2>Withdrawal details</h2><label>Currency<select name="currency"><option>NGN</option><option>USDT</option></select></label><label>Amount<input name="amount" inputmode="decimal" required placeholder="0.00"></label><fieldset id="bank"><legend>Bank recipient</legend><label>Bank<select name="bank_id" required><option value="">Loading banks…</option></select></label><label>Account number<input name="account_number" inputmode="numeric" pattern="[0-9]{6,20}" required></label><button type="button" id="verify">Verify account</button><p id="name" role="status"></p></fieldset><fieldset id="wallet" hidden disabled><legend>Wallet recipient</legend><label>Wallet address<input name="address" required></label><label>Network<input name="network" required placeholder="e.g. trc20, erc20, bep20"></label><small>Confirm the network is supported by your connected provider and recipient wallet.</small></fieldset><button id="review">Review withdrawal</button></form><section id="confirmation" hidden><h2>Confirm withdrawal</h2><p id="summary"></p><button id="submit">Confirm and send</button><button id="edit">Edit details</button></section><section id="result" hidden aria-live="polite"><h2>Withdrawal status</h2><p id="reference"></p><pre id="output"></pre><button id="status">Check status</button><button id="new">New withdrawal</button></section><p id="error" role="alert"></p><footer>Runs locally · Your API key stays on the server</footer></main></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payout test</title>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <button id="open" type="button">Payout</button>
+
+  <form id="form" hidden>
+    <p><label>Currency <select name="currency"><option>NGN</option><option>USDT</option></select></label></p>
+    <p><label>Amount <input name="amount" inputmode="decimal" required></label></p>
+    <fieldset id="bank">
+      <legend>Bank account</legend>
+      <p><label>Bank <select name="bank_id" required><option value="">Select a bank</option></select></label></p>
+      <p><label>Account number <input name="account_number" inputmode="numeric" pattern="[0-9]{6,20}" required></label></p>
+      <button id="verify" type="button">Verify account</button>
+      <p id="account-name" role="status"></p>
+    </fieldset>
+    <fieldset id="wallet" hidden disabled>
+      <legend>USDT wallet</legend>
+      <p><label>Address <input name="address" required></label></p>
+      <p><label>Network <input name="network" placeholder="trc20" required></label></p>
+    </fieldset>
+    <p><button id="submit" type="submit">Submit payout</button></p>
+  </form>
+
+  <p id="message" role="alert"></p>
+  <section id="result" hidden>
+    <p id="reference"></p>
+    <button id="status" type="button">Check status</button>
+    <button id="new" type="button">New payout</button>
+    <pre id="output" aria-live="polite"></pre>
+  </section>
+</body>
+</html>
